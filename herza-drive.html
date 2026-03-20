@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herza Studio | Drive</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+          colors: {
+            surface: { DEFAULT: '#191919', light: '#1e1e1e', border: '#262626', hover: '#222222' },
+            accent: { DEFAULT: '#6366f1', light: '#818cf8', dim: 'rgba(99,102,241,0.12)' },
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: #111; color: #ececec; -webkit-font-smoothing: antialiased; font-size: 14px; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+    input::placeholder, textarea::placeholder { color: #666; }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23999' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px !important; }
+    button, a { transition: all 0.15s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeIn 0.2s ease-out; }
+    .modal-in { animation: slideUp 0.25s ease-out; }
+    .progress-bar { transition: width 0.5s ease; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ═══════════════════════════════════════════════════════════
+   ICONS
+   ═══════════════════════════════════════════════════════════ */
+const I = ({ d, size = 18, className = "", fill = "none", stroke = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke}
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`inline-block flex-shrink-0 ${className}`}>
+    {typeof d === 'string' ? <path d={d} /> : d}
+  </svg>
+);
+
+const Icons = {
+  home: <I d={<><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>} />,
+  folder: <I d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />,
+  dollar: <I d={<><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></>} />,
+  receipt: <I d={<><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></>} />,
+  camera: <I d={<><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></>} />,
+  users: <I d={<><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></>} />,
+  settings: <I d={<><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1.08-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1.08 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09c-.658.003-1.25.396-1.51 1z"/></>} />,
+  search: <I d={<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>} />,
+  plus: <I d={<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>} />,
+  file: <I d={<><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></>} />,
+  calendar: <I d={<><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>} />,
+  upload: <I d={<><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>} />,
+  check: <I d="M20 6L9 17l-5-5" />,
+  clock: <I d={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} />,
+  alert: <I d={<><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>} />,
+  menu: <I d={<><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>} />,
+  x: <I d={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />,
+  chevDown: <I d="M6 9l6 6 6-6" />,
+  chevRight: <I d="M9 18l6-6-6-6" />,
+  link: <I d={<><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></>} />,
+  eye: <I d={<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>} />,
+  trash: <I d={<><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></>} />,
+  template: <I d={<><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></>} />,
+  shield: <I d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  trendUp: <I d={<><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></>} />,
+  barChart: <I d={<><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>} />,
+  image: <I d={<><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></>} />,
+  mail: <I d={<><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></>} />,
+  arrowLeft: <I d={<><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>} />,
+};
+
+/* ═══════════════════════════════════════════════════════════
+   INITIAL DATA
+   ═══════════════════════════════════════════════════════════ */
+const ORG = { name: "Herza Studio", email: "studioherza@gmail.com" };
+
+const INITIAL_PROJECTS = [
+  {
+    id: "1", name: "KHANDA SUR", category: "CAFETERIA", client: "MARCELO VILLEGAS",
+    code: "HZC26-K", status: "En Proceso", dateLimit: "28/01/2026", dateEstimated: "30/01/2026",
+    daysElapsed: 56, daysRemaining: -49, progress: 35,
+    budget: { total: 2850000, spent: 1245000, partidas: [
+      { name: "Cimentación", budget: 450000, spent: 448000, pct: 99 },
+      { name: "Estructura", budget: 680000, spent: 520000, pct: 76 },
+      { name: "Instalaciones eléctricas", budget: 280000, spent: 180000, pct: 64 },
+      { name: "Instalaciones hidráulicas", budget: 220000, spent: 97000, pct: 44 },
+      { name: "Acabados interiores", budget: 520000, spent: 0, pct: 0 },
+      { name: "Fachada", budget: 380000, spent: 0, pct: 0 },
+      { name: "Mobiliario", budget: 320000, spent: 0, pct: 0 },
+    ]},
+    invoices: [
+      { id: "F-001", vendor: "Aceros del Bajío", concept: "Varilla y perfiles", amount: 186500, date: "15/01/2026", due: "15/02/2026", status: "Pagada", xml: true },
+      { id: "F-002", vendor: "Concretos GDL", concept: "Concreto premezclado f'c=250", amount: 248000, date: "22/01/2026", due: "22/02/2026", status: "Pagada", xml: true },
+      { id: "F-003", vendor: "Eléctrica León", concept: "Material eléctrico fase 1", amount: 89400, date: "10/02/2026", due: "10/03/2026", status: "Pendiente", xml: true },
+      { id: "F-004", vendor: "Plomería Industrial MX", concept: "Tubería y conexiones", amount: 67200, date: "18/02/2026", due: "18/03/2026", status: "Pendiente", xml: false },
+      { id: "F-005", vendor: "Mano de obra - Equipo A", concept: "Cimentación completa", amount: 185000, date: "28/01/2026", due: "28/02/2026", status: "Pagada", xml: false },
+      { id: "F-006", vendor: "Mano de obra - Equipo B", concept: "Estructura (avance 70%)", amount: 238000, date: "01/03/2026", due: "01/04/2026", status: "Vencida", xml: false },
+    ],
+    timeline: [
+      { date: "22 Ene 2026", label: "Inicio de obra", stage: "Cimentación", description: "Trazo y excavación. Llegada de material.", photos: 8 },
+      { date: "05 Feb 2026", label: "Cimentación terminada", stage: "Cimentación", description: "Zapatas, contratrabes y firme colados. Curado en proceso.", photos: 14 },
+      { date: "12 Feb 2026", label: "Inicio de estructura", stage: "Estructura", description: "Armado de columnas y castillos de planta baja.", photos: 6 },
+      { date: "26 Feb 2026", label: "Losa de entrepiso", stage: "Estructura", description: "Cimbra, armado y colado de losa. Se detectó modificación en trabe T-4.", photos: 22 },
+      { date: "10 Mar 2026", label: "Instalaciones fase 1", stage: "Instalaciones", description: "Tubería hidráulica y registros eléctricos en muros.", photos: 11 },
+      { date: "18 Mar 2026", label: "Avance actual", stage: "Estructura", description: "Muros de segundo nivel al 60%. Pendiente castillos y cerramiento.", photos: 9 },
+    ],
+    folders: [{ name: "DWG" }, { name: "LEVANTAMIENTO FOTOGRAFICO" }],
+    links: [],
+    tasks: [
+      { id: 1, title: "Revisión de planos estructurales", status: "Por Hacer", assignee: "Herza Studio" },
+      { id: 2, title: "Colado de losa nivel 2", status: "En Progreso", assignee: "Equipo B" },
+      { id: 3, title: "Instalación eléctrica fase 2", status: "Por Hacer", assignee: "Eléctrica León" },
+    ],
+  }
+];
+
+const INITIAL_TEMPLATES = [
+  { id: "t1", name: "COMERCIAL", subtitle: "LOCALES", folders: ["LEVANTAMIENTO FOTOGRAFICO", "DWG"] },
+  { id: "t2", name: "RESIDENCIAL", subtitle: "CASAS", folders: ["LEVANTAMIENTO FOTOGRAFICO", "DWG", "SKP", "REVIT", "RENDERS", "PRESUPUESTO"] },
+];
+
+const INITIAL_MEMBERS = [
+  { id: "m1", name: ORG.name, email: ORG.email, role: "Propietario" },
+];
+
+const INITIAL_ROLES = [];
+
+const TASK_STATUSES = ["Por Hacer", "En Progreso", "Retrasado", "Completado", "Cancelado"];
+const TASK_COLORS = { "Por Hacer": "#737373", "En Progreso": "#818cf8", "Retrasado": "#fb923c", "Completado": "#4ade80", "Cancelado": "#f87171" };
+const STATUS_BADGE = { "En Proceso": { bg: "bg-indigo-500/10", text: "text-indigo-400", ring: "ring-indigo-500/20" }, "Completado": { bg: "bg-emerald-500/10", text: "text-emerald-400", ring: "ring-emerald-500/20" }, "Retrasado": { bg: "bg-orange-500/10", text: "text-orange-400", ring: "ring-orange-500/20" }, "Cancelado": { bg: "bg-red-500/10", text: "text-red-400", ring: "ring-red-500/20" }, "Pausado": { bg: "bg-neutral-500/10", text: "text-neutral-400", ring: "ring-neutral-500/20" } };
+const INV_STATUS = { "Pagada": "text-emerald-400 bg-emerald-500/10", "Pendiente": "text-yellow-400 bg-yellow-500/10", "Vencida": "text-red-400 bg-red-500/10" };
+const STAGE_COLORS_MAP = { "Cimentación": "bg-emerald-500", "Estructura": "bg-indigo-500", "Instalaciones": "bg-yellow-500", "Acabados": "bg-pink-500", "Fachada": "bg-cyan-500", "Mobiliario": "bg-purple-500" };
+
+const fmt = (n) => "$" + n.toLocaleString("es-MX");
+const pct = (a, b) => b === 0 ? 0 : Math.round((a / b) * 100);
+let _id = 100;
+const uid = () => String(++_id);
+
+/* ═══════════════════════════════════════════════════════════
+   SHARED COMPONENTS
+   ═══════════════════════════════════════════════════════════ */
+const Badge = ({ status }) => {
+  const s = STATUS_BADGE[status] || STATUS_BADGE["En Proceso"];
+  return <span className={`text-xs font-medium px-2.5 py-1 rounded-full ring-1 ${s.bg} ${s.text} ${s.ring}`}>{status}</span>;
+};
+
+const Card = ({ children, className = "", onClick }) => (
+  <div className={`bg-surface rounded-xl border border-surface-border ${onClick ? "cursor-pointer hover:bg-surface-hover" : ""} ${className}`} onClick={onClick}>{children}</div>
+);
+
+const Stat = ({ label, value, sub, icon, accent }) => (
+  <Card className="p-4">
+    <div className="flex items-center justify-between mb-2">
+      <span className="text-xs text-neutral-500 font-medium uppercase tracking-wide">{label}</span>
+      <span className="text-neutral-600">{icon}</span>
+    </div>
+    <p className={`text-2xl font-semibold tracking-tight ${accent || "text-white"}`}>{value}</p>
+    {sub && <p className="text-xs text-neutral-500 mt-1">{sub}</p>}
+  </Card>
+);
+
+const Btn = ({ children, variant = "primary", className = "", ...props }) => {
+  const base = "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors";
+  const variants = {
+    primary: "bg-accent text-white hover:bg-accent-light",
+    secondary: "bg-surface-light text-neutral-300 border border-surface-border hover:bg-surface-hover",
+    ghost: "text-neutral-400 hover:text-white hover:bg-white/5",
+    danger: "bg-red-500/10 text-red-400 hover:bg-red-500/20",
+  };
+  return <button className={`${base} ${variants[variant]} ${className}`} {...props}>{children}</button>;
+};
+
+const ProgressBar = ({ value, color = "bg-accent", size = "h-1.5" }) => (
+  <div className={`w-full ${size} rounded-full bg-neutral-800 overflow-hidden`}>
+    <div className={`${size} rounded-full progress-bar ${color}`} style={{ width: `${Math.min(value, 100)}%` }} />
+  </div>
+);
+
+const Tab = ({ active, children, onClick }) => (
+  <button onClick={onClick}
+    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? "bg-accent text-white" : "text-neutral-500 hover:text-neutral-300 hover:bg-white/5"}`}>
+    {children}
+  </button>
+);
+
+const Input = ({ label, ...props }) => (
+  <div>
+    {label && <label className="block text-xs font-medium text-neutral-400 mb-1.5">{label}</label>}
+    <input className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-surface-border text-sm text-white focus:outline-none focus:border-accent" {...props} />
+  </div>
+);
+
+const Select = ({ label, options, ...props }) => (
+  <div>
+    {label && <label className="block text-xs font-medium text-neutral-400 mb-1.5">{label}</label>}
+    <select className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-surface-border text-sm text-white focus:outline-none focus:border-accent" {...props}>
+      {options.map(o => <option key={o.value || o} value={o.value || o}>{o.label || o}</option>)}
+    </select>
+  </div>
+);
+
+const Textarea = ({ label, ...props }) => (
+  <div>
+    {label && <label className="block text-xs font-medium text-neutral-400 mb-1.5">{label}</label>}
+    <textarea className="w-full px-3 py-2 rounded-lg bg-neutral-800 border border-surface-border text-sm text-white focus:outline-none focus:border-accent resize-none" rows={3} {...props} />
+  </div>
+);
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════ */
+const Modal = ({ open, onClose, title, children, wide }) => {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backdropFilter: 'blur(16px)', background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
+      <div className={`${wide ? "max-w-xl" : "max-w-md"} w-full rounded-xl border border-surface-border bg-surface shadow-2xl modal-in`} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-surface-border">
+          <h2 className="text-base font-semibold text-white">{title}</h2>
+          <button onClick={onClose} className="text-neutral-500 hover:text-white">{Icons.x}</button>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+      </div>
+    </div>
+  );
+};
+
+const Toast = ({ message, visible }) => {
+  if (!visible) return null;
+  return (
+    <div className="fixed bottom-6 right-6 z-[60] bg-emerald-500/90 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-lg flex items-center gap-2 modal-in">
+      {Icons.check} {message}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   SEARCH MODAL
+   ═══════════════════════════════════════════════════════════ */
+const SearchModal = ({ open, onClose, onNav, projects }) => {
+  const ref = useRef(null);
+  const [q, setQ] = useState("");
+  useEffect(() => { if (open) { setQ(""); setTimeout(() => ref.current?.focus(), 50); } }, [open]);
+  if (!open) return null;
+  const base = [
+    { label: "Dashboard", icon: Icons.home, view: "dashboard" },
+    { label: "Proyectos", icon: Icons.folder, view: "projects" },
+    { label: "Presupuesto", icon: Icons.dollar, view: "budget" },
+    { label: "Facturas", icon: Icons.receipt, view: "invoices" },
+    { label: "Avance Fotográfico", icon: Icons.camera, view: "photos" },
+    { label: "Plantillas", icon: Icons.template, view: "templates" },
+    { label: "Configuración", icon: Icons.settings, view: "settings" },
+  ];
+  const projItems = projects.map(p => ({ label: p.name, icon: Icons.file, view: "project-detail", projectId: p.id }));
+  const items = [...base, ...projItems].filter(i => i.label.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]" style={{ backdropFilter: 'blur(16px)', background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
+      <div className="w-full max-w-lg rounded-xl overflow-hidden border border-surface-border bg-surface shadow-2xl modal-in" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-surface-border">
+          {Icons.search}<input ref={ref} value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar..." className="flex-1 bg-transparent text-sm focus:outline-none text-white" />
+          <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-500 font-mono">ESC</kbd>
+        </div>
+        <div className="p-1.5 max-h-72 overflow-auto">
+          {items.map((i, idx) => (
+            <button key={idx} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left text-neutral-300 hover:bg-white/5 hover:text-white"
+              onClick={() => { onNav(i.view, i.projectId); onClose(); }}>{i.icon} {i.label}</button>
+          ))}
+          {!items.length && <p className="text-center text-sm py-8 text-neutral-600">Sin resultados</p>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   SIDEBAR
+   ═══════════════════════════════════════════════════════════ */
+const Sidebar = ({ view, onNav, mobileOpen, closeMobile }) => {
+  const sections = [
+    { heading: null, items: [{ id: "dashboard", label: "Dashboard", icon: Icons.home }] },
+    { heading: "Gestión", items: [
+      { id: "projects", label: "Proyectos", icon: Icons.folder },
+      { id: "templates", label: "Plantillas", icon: Icons.template },
+    ]},
+    { heading: "Finanzas", items: [
+      { id: "budget", label: "Presupuesto", icon: Icons.dollar },
+      { id: "invoices", label: "Facturas", icon: Icons.receipt },
+    ]},
+    { heading: "Seguimiento", items: [
+      { id: "photos", label: "Avance Fotográfico", icon: Icons.camera },
+    ]},
+    { heading: null, items: [
+      { id: "settings", label: "Configuración", icon: Icons.settings },
+    ]},
+  ];
+  const isActive = (id) => view === id || (id === "projects" && view === "project-detail");
+  const content = (
+    <div className="flex flex-col h-full">
+      <div className="p-4 border-b border-surface-border">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-[11px] font-bold text-white">H</div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold tracking-tight text-white">Herza Studio</div>
+            <div className="text-[10px] text-neutral-500">Architecture · Interiors</div>
+          </div>
+        </div>
+      </div>
+      <div className="px-3 pt-3 pb-1">
+        <button onClick={() => onNav("search")} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-neutral-500 hover:bg-white/5 hover:text-neutral-300">
+          {Icons.search}<span>Buscar</span>
+          <span className="ml-auto flex gap-1"><kbd className="text-[10px] px-1 py-0.5 rounded bg-neutral-800 font-mono">⌘K</kbd></span>
+        </button>
+      </div>
+      <nav className="flex-1 px-3 py-2 overflow-auto space-y-4">
+        {sections.map((sec, si) => (
+          <div key={si}>
+            {sec.heading && <p className="text-[10px] font-semibold uppercase tracking-widest text-neutral-600 px-3 mb-1">{sec.heading}</p>}
+            <div className="space-y-0.5">
+              {sec.items.map(item => (
+                <a key={item.id} href="#" onClick={e => { e.preventDefault(); onNav(item.id); closeMobile?.(); }}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${isActive(item.id) ? "bg-accent/10 text-white font-medium" : "text-neutral-500 hover:text-neutral-300 hover:bg-white/5"}`}>
+                  {item.icon} {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="p-3 border-t border-surface-border">
+        <div className="flex items-center gap-2.5 px-2">
+          <div className="w-7 h-7 rounded-full bg-neutral-800 flex items-center justify-center text-[10px] font-medium text-neutral-400">HS</div>
+          <div className="leading-tight"><div className="text-xs font-medium text-neutral-300">{ORG.name}</div><div className="text-[10px] text-neutral-600">{ORG.email}</div></div>
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <aside className="hidden md:flex w-60 flex-col flex-shrink-0 h-screen bg-[#111] border-r border-surface-border">{content}</aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-black/60" onClick={closeMobile} />
+          <aside className="absolute left-0 top-0 w-60 h-full bg-[#111] border-r border-surface-border animate-in">{content}</aside>
+        </div>
+      )}
+    </>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   DASHBOARD
+   ═══════════════════════════════════════════════════════════ */
+const DashboardView = ({ onNav, projects }) => {
+  const p = projects[0];
+  const totalBudget = projects.reduce((a, p) => a + p.budget.total, 0);
+  const totalSpent = projects.reduce((a, p) => a + p.budget.spent, 0);
+  const allInvoices = projects.flatMap(p => p.invoices);
+  const pendingInvoices = allInvoices.filter(i => i.status !== "Pagada").length;
+  const overdueInvoices = allInvoices.filter(i => i.status === "Vencida").length;
+  const avgProgress = projects.length ? Math.round(projects.reduce((a, p) => a + p.progress, 0) / projects.length) : 0;
+
+  return (
+    <div className="p-6 lg:p-8 animate-in space-y-6">
+      <div><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1><p className="text-sm text-neutral-500 mt-0.5">Resumen general de proyectos y finanzas</p></div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Proyectos" value={projects.length} icon={Icons.folder} />
+        <Stat label="Presupuesto total" value={fmt(totalBudget)} sub={`${fmt(totalSpent)} ejercido (${pct(totalSpent, totalBudget)}%)`} icon={Icons.barChart} />
+        <Stat label="Facturas pendientes" value={pendingInvoices} sub={overdueInvoices > 0 ? `${overdueInvoices} vencida(s)` : "Al corriente"} icon={Icons.receipt} accent={overdueInvoices > 0 ? "text-red-400" : ""} />
+        <Stat label="Avance promedio" value={`${avgProgress}%`} sub={projects.length === 1 ? p.name : `${projects.length} proyectos`} icon={Icons.trendUp} accent="text-indigo-400" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-white">Proyectos activos</h2>
+            <button className="text-xs text-indigo-400 hover:underline" onClick={() => onNav("projects")}>Ver todos</button>
+          </div>
+          {projects.map(p => (
+            <div key={p.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-white/[0.03] cursor-pointer" onClick={() => onNav("project-detail", p.id)}>
+              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-indigo-400">{Icons.folder}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2"><span className="text-sm font-medium text-white">{p.name}</span><Badge status={p.status} /></div>
+                <p className="text-xs text-neutral-500 mt-0.5">{p.client} · {p.category}</p>
+                <div className="mt-2"><ProgressBar value={p.progress} /></div>
+              </div>
+              <span className="text-sm font-semibold text-white">{p.progress}%</span>
+            </div>
+          ))}
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-white">Últimas facturas</h2>
+            <button className="text-xs text-indigo-400 hover:underline" onClick={() => onNav("invoices")}>Ver todas</button>
+          </div>
+          <div className="space-y-2">
+            {allInvoices.slice(-4).reverse().map(inv => (
+              <div key={inv.id} className="flex items-center justify-between py-2 px-1">
+                <div><p className="text-sm text-white">{inv.vendor}</p><p className="text-xs text-neutral-500">{inv.concept}</p></div>
+                <div className="text-right"><p className="text-sm font-medium text-white">{fmt(inv.amount)}</p><span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${INV_STATUS[inv.status]}`}>{inv.status}</span></div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+      {p && (
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-white">Avance de obra — {p.name}</h2>
+            <button className="text-xs text-indigo-400 hover:underline" onClick={() => onNav("photos")}>Ver timeline completo</button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {p.timeline.slice(-4).map((t, i) => (
+              <div key={i} className="min-w-[180px] rounded-lg border border-surface-border p-3 bg-surface-light flex-shrink-0">
+                <p className="text-[10px] font-medium text-indigo-400 uppercase">{t.stage}</p>
+                <p className="text-xs font-medium text-white mt-1">{t.label}</p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">{t.date}</p>
+                <div className="flex items-center gap-1 mt-2 text-neutral-500">{Icons.image}<span className="text-[10px]">{t.photos} fotos</span></div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   PROJECTS LIST
+   ═══════════════════════════════════════════════════════════ */
+const ProjectsView = ({ onNav, projects, onAddProject }) => {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Todos");
+  const statuses = ["Todos", ...new Set(projects.map(p => p.status))];
+  const filtered = projects.filter(p => {
+    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.client.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === "Todos" || p.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  return (
+    <div className="p-6 lg:p-8 animate-in space-y-5">
+      <div className="flex items-center justify-between">
+        <div><h1 className="text-2xl font-semibold tracking-tight">Proyectos</h1><p className="text-sm text-neutral-500 mt-0.5">{projects.length} proyecto(s) en total</p></div>
+        <Btn onClick={onAddProject}>{Icons.plus} Nuevo Proyecto</Btn>
+      </div>
+      <div className="flex gap-3">
+        <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-surface-border">
+          {Icons.search}<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar proyectos..." className="flex-1 bg-transparent text-sm focus:outline-none text-white" />
+        </div>
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-lg text-sm bg-surface border border-surface-border text-neutral-300 focus:outline-none">
+          {statuses.map(s => <option key={s}>{s}</option>)}
+        </select>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {filtered.map(p => (
+          <Card key={p.id} className="overflow-hidden hover:border-neutral-700 transition-colors" onClick={() => onNav("project-detail", p.id)}>
+            <div className="p-5 space-y-3">
+              <div className="flex items-start justify-between">{Icons.file}<Badge status={p.status} /></div>
+              <div><h3 className="text-base font-semibold text-white">{p.name}</h3><p className="text-xs text-neutral-500">{p.category}</p></div>
+              <ProgressBar value={p.progress} /><p className="text-xs text-neutral-500">{p.progress}% completado · {p.tasks.length} tareas</p>
+              <div className="flex items-center gap-3 text-xs text-neutral-500">
+                <span className="flex items-center gap-1">{Icons.calendar} {p.dateLimit}</span>
+                <span className="flex items-center gap-1">{Icons.dollar} {fmt(p.budget.total)}</span>
+              </div>
+            </div>
+            <div className="px-5 py-3 border-t border-surface-border"><p className="text-xs text-neutral-500">{p.client}</p></div>
+          </Card>
+        ))}
+        {!filtered.length && <p className="text-sm text-neutral-500 col-span-full text-center py-12">No se encontraron proyectos</p>}
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   PROJECT DETAIL
+   ═══════════════════════════════════════════════════════════ */
+const ProjectDetailView = ({ onNav, project, onUpdate, toast }) => {
+  const p = project;
+  const [tab, setTab] = useState("overview");
+  const [clientView, setClientView] = useState(false);
+  const tabs = [
+    { id: "overview", label: "Resumen" }, { id: "files", label: "Archivos" },
+    { id: "tasks", label: "Tareas" }, { id: "budget", label: "Presupuesto" },
+    { id: "invoices", label: "Facturas" }, { id: "photos", label: "Fotos" },
+  ];
+
+  if (!p) return <div className="p-8 text-neutral-500">Proyecto no encontrado</div>;
+
+  return (
+    <div className="p-6 lg:p-8 animate-in space-y-5">
+      <div className="flex items-center gap-2 text-xs text-neutral-500">
+        <button className="hover:text-white" onClick={() => onNav("projects")}>Proyectos</button><span>/</span><span className="text-neutral-300">{p.name}</span>
+      </div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1><Badge status={p.status} /></div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 mt-2 text-xs text-neutral-500">
+            <span>Cliente: <strong className="text-neutral-300">{p.client}</strong></span>
+            <span>Código: <strong className="text-neutral-300">{p.code}</strong></span>
+            <span>Fecha límite: <strong className="text-neutral-300">{p.dateLimit}</strong></span>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Btn variant={clientView ? "primary" : "secondary"} onClick={() => setClientView(!clientView)}>{Icons.eye} {clientView ? "Vista completa" : "Vista cliente"}</Btn>
+          <Btn variant="secondary" onClick={() => onNav("settings")}>{Icons.settings}</Btn>
+        </div>
+      </div>
+      {clientView && <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-lg px-4 py-2.5 text-xs text-indigo-300 flex items-center gap-2">{Icons.eye} Vista cliente activa — se ocultan datos sensibles de costos detallados</div>}
+      <div className="flex gap-1 border-b border-surface-border pb-px overflow-x-auto">
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t.id ? "border-accent text-white" : "border-transparent text-neutral-500 hover:text-neutral-300"}`}>{t.label}</button>
+        ))}
+      </div>
+      {tab === "overview" && <ProjectOverview p={p} />}
+      {tab === "files" && <ProjectFiles p={p} onUpdate={onUpdate} toast={toast} />}
+      {tab === "tasks" && <ProjectTasks p={p} onUpdate={onUpdate} toast={toast} />}
+      {tab === "budget" && <BudgetView project={p} clientView={clientView} onUpdate={onUpdate} toast={toast} />}
+      {tab === "invoices" && <InvoicesView project={p} onUpdate={onUpdate} toast={toast} clientView={clientView} />}
+      {tab === "photos" && <PhotosView project={p} onUpdate={onUpdate} toast={toast} />}
+    </div>
+  );
+};
+
+const ProjectOverview = ({ p }) => (
+  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-in">
+    <Stat label="Avance" value={`${p.progress}%`} icon={Icons.trendUp} accent="text-indigo-400" />
+    <Stat label="Presupuesto" value={fmt(p.budget.total)} sub={`${fmt(p.budget.spent)} ejercido`} icon={Icons.dollar} />
+    <Stat label="Días transcurridos" value={p.daysElapsed} icon={Icons.clock} />
+    <Stat label="Tareas" value={p.tasks.length} sub={`${p.tasks.filter(t=>t.status==="Por Hacer").length} pendientes`} icon={Icons.check} />
+  </div>
+);
+
+const ProjectFiles = ({ p, onUpdate, toast }) => {
+  const [showUpload, setShowUpload] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [linkName, setLinkName] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+
+  const addFolder = () => {
+    if (!fileName.trim()) return;
+    onUpdate({ ...p, folders: [...p.folders, { name: fileName.trim().toUpperCase() }] });
+    setFileName(""); setShowUpload(false); toast("Carpeta agregada");
+  };
+  const addLink = () => {
+    if (!linkName.trim() || !linkUrl.trim()) return;
+    onUpdate({ ...p, links: [...(p.links||[]), { name: linkName.trim(), url: linkUrl.trim() }] });
+    setLinkName(""); setLinkUrl(""); setShowLink(false); toast("Enlace agregado");
+  };
+
+  return (
+    <div className="animate-in space-y-3">
+      <div className="flex justify-end gap-2">
+        <Btn variant="secondary" onClick={() => setShowLink(true)}>{Icons.link} Agregar enlace</Btn>
+        <Btn onClick={() => setShowUpload(true)}>{Icons.upload} Subir</Btn>
+      </div>
+      {p.folders.map(f => (
+        <div key={f.name} className="flex items-center gap-3 p-3 rounded-lg bg-surface border border-surface-border hover:bg-surface-hover cursor-pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#6366f1" stroke="none"><path d="M2 6a2 2 0 012-2h5l2 2h9a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+          <span className="text-sm font-medium text-white">{f.name}</span>
+        </div>
+      ))}
+      {(p.links||[]).map((l, i) => (
+        <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-surface border border-surface-border hover:bg-surface-hover cursor-pointer">
+          <span className="text-indigo-400">{Icons.link}</span>
+          <span className="text-sm font-medium text-white">{l.name}</span>
+          <span className="text-xs text-neutral-500 ml-auto truncate max-w-[200px]">{l.url}</span>
+        </div>
+      ))}
+      <Modal open={showUpload} onClose={() => setShowUpload(false)} title="Nueva carpeta">
+        <div className="space-y-4">
+          <Input label="Nombre de carpeta" value={fileName} onChange={e => setFileName(e.target.value)} placeholder="Ej: RENDERS" />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowUpload(false)}>Cancelar</Btn><Btn onClick={addFolder}>Crear carpeta</Btn></div>
+        </div>
+      </Modal>
+      <Modal open={showLink} onClose={() => setShowLink(false)} title="Agregar enlace">
+        <div className="space-y-4">
+          <Input label="Nombre" value={linkName} onChange={e => setLinkName(e.target.value)} placeholder="Ej: Google Drive - Renders" />
+          <Input label="URL" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="https://..." />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowLink(false)}>Cancelar</Btn><Btn onClick={addLink}>Agregar</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+const ProjectTasks = ({ p, onUpdate, toast }) => {
+  const [showAdd, setShowAdd] = useState(false);
+  const [title, setTitle] = useState("");
+  const [assignee, setAssignee] = useState("");
+  const [status, setStatus] = useState("Por Hacer");
+
+  const addTask = () => {
+    if (!title.trim()) return;
+    const newTask = { id: Number(uid()), title: title.trim(), assignee: assignee.trim() || "Sin asignar", status };
+    onUpdate({ ...p, tasks: [...p.tasks, newTask] });
+    setTitle(""); setAssignee(""); setStatus("Por Hacer"); setShowAdd(false); toast("Tarea agregada");
+  };
+
+  const changeStatus = (taskId, newStatus) => {
+    const tasks = p.tasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t);
+    onUpdate({ ...p, tasks });
+  };
+
+  const deleteTask = (taskId) => {
+    onUpdate({ ...p, tasks: p.tasks.filter(t => t.id !== taskId) });
+    toast("Tarea eliminada");
+  };
+
+  const byStatus = {};
+  TASK_STATUSES.forEach(s => { byStatus[s] = p.tasks.filter(t => t.status === s); });
+
+  return (
+    <div className="animate-in space-y-4">
+      <div className="flex justify-end"><Btn onClick={() => setShowAdd(true)}>{Icons.plus} Nueva Tarea</Btn></div>
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        {TASK_STATUSES.map(s => (
+          <div key={s} className="flex-1 min-w-[200px]">
+            <div className="flex items-center gap-2 mb-2 px-1">
+              <div className="w-2 h-2 rounded-full" style={{ background: TASK_COLORS[s] }} />
+              <span className="text-xs font-medium text-neutral-400">{s}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-neutral-800 text-neutral-500">{byStatus[s].length}</span>
+            </div>
+            <div className="space-y-2 min-h-[80px] rounded-lg p-2 border border-dashed border-surface-border"
+              onDragOver={e => e.preventDefault()} onDrop={e => { const id = Number(e.dataTransfer.getData("taskId")); changeStatus(id, s); }}>
+              {byStatus[s].map(t => (
+                <Card key={t.id} className="p-3 cursor-grab active:cursor-grabbing" draggable onDragStart={e => e.dataTransfer.setData("taskId", String(t.id))}>
+                  <div className="flex items-start justify-between">
+                    <div><p className="text-sm text-white">{t.title}</p><p className="text-[11px] text-neutral-500 mt-1">{t.assignee}</p></div>
+                    <button onClick={() => deleteTask(t.id)} className="text-neutral-600 hover:text-red-400 ml-2">{Icons.trash}</button>
+                  </div>
+                  <select value={t.status} onChange={e => changeStatus(t.id, e.target.value)}
+                    className="mt-2 w-full text-[10px] px-2 py-1 rounded bg-neutral-800 border border-surface-border text-neutral-400 focus:outline-none">
+                    {TASK_STATUSES.map(st => <option key={st}>{st}</option>)}
+                  </select>
+                </Card>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Nueva tarea">
+        <div className="space-y-4">
+          <Input label="Título" value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej: Revisión de planos" />
+          <Input label="Asignado a" value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Ej: Equipo A" />
+          <Select label="Estado" value={status} onChange={e => setStatus(e.target.value)} options={TASK_STATUSES} />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowAdd(false)}>Cancelar</Btn><Btn onClick={addTask}>Crear tarea</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   BUDGET VIEW
+   ═══════════════════════════════════════════════════════════ */
+const BudgetView = ({ project, clientView, onUpdate, toast }) => {
+  const p = project || null;
+  if (!p) return null;
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ name: "", budget: "", spent: "" });
+  const remaining = p.budget.total - p.budget.spent;
+
+  const addPartida = () => {
+    if (!form.name.trim() || !form.budget) return;
+    const budgetAmt = Number(form.budget) || 0;
+    const spentAmt = Number(form.spent) || 0;
+    const newPartida = { name: form.name.trim(), budget: budgetAmt, spent: spentAmt, pct: budgetAmt > 0 ? Math.round((spentAmt / budgetAmt) * 100) : 0 };
+    const newPartidas = [...p.budget.partidas, newPartida];
+    const newTotal = newPartidas.reduce((a, pt) => a + pt.budget, 0);
+    const newSpent = newPartidas.reduce((a, pt) => a + pt.spent, 0);
+    onUpdate({ ...p, budget: { ...p.budget, total: newTotal, spent: newSpent, partidas: newPartidas } });
+    setForm({ name: "", budget: "", spent: "" }); setShowAdd(false);
+    if (toast) toast("Partida agregada");
+  };
+
+  const deletePartida = (idx) => {
+    const newPartidas = p.budget.partidas.filter((_, i) => i !== idx);
+    const newTotal = newPartidas.reduce((a, pt) => a + pt.budget, 0);
+    const newSpent = newPartidas.reduce((a, pt) => a + pt.spent, 0);
+    onUpdate({ ...p, budget: { ...p.budget, total: newTotal, spent: newSpent, partidas: newPartidas } });
+    if (toast) toast("Partida eliminada");
+  };
+
+  return (
+    <div className="animate-in space-y-5">
+      {!project && <div><h1 className="text-2xl font-semibold tracking-tight">Presupuesto</h1><p className="text-sm text-neutral-500 mt-0.5">Control de costos por proyecto</p></div>}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <Stat label="Presupuesto total" value={fmt(p.budget.total)} icon={Icons.barChart} />
+        <Stat label="Ejercido" value={clientView ? "—" : fmt(p.budget.spent)} sub={clientView ? "Oculto en vista cliente" : `${pct(p.budget.spent, p.budget.total)}% del total`} icon={Icons.dollar} accent="text-indigo-400" />
+        <Stat label="Disponible" value={clientView ? "—" : fmt(remaining)} sub={clientView ? "Oculto en vista cliente" : `${pct(remaining, p.budget.total)}% restante`} icon={Icons.trendUp} accent={remaining < 0 ? "text-red-400" : "text-emerald-400"} />
+      </div>
+      {!clientView && (
+        <Card className="overflow-hidden">
+          <div className="px-5 py-3 border-b border-surface-border flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">Desglose por partida</h3>
+            {onUpdate && <Btn onClick={() => setShowAdd(true)}>{Icons.plus} Agregar partida</Btn>}
+          </div>
+          <div className="divide-y divide-surface-border">
+            {p.budget.partidas.map((pt, i) => (
+              <div key={i} className="px-5 py-3 group">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-white font-medium">{pt.name}</span>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right"><span className="text-sm font-medium text-white">{fmt(pt.spent)}</span><span className="text-xs text-neutral-500 ml-2">/ {fmt(pt.budget)}</span></div>
+                    {onUpdate && <button onClick={() => deletePartida(i)} className="text-neutral-700 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">{Icons.trash}</button>}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1"><ProgressBar value={pt.pct} color={pt.pct > 90 ? "bg-orange-500" : "bg-accent"} /></div>
+                  <span className={`text-xs font-medium w-10 text-right ${pt.pct > 90 ? "text-orange-400" : "text-neutral-500"}`}>{pt.pct}%</span>
+                </div>
+              </div>
+            ))}
+            {!p.budget.partidas.length && <div className="px-5 py-8 text-center text-neutral-600 text-sm">Sin partidas. Agrega la primera partida presupuestal.</div>}
+          </div>
+        </Card>
+      )}
+      {clientView && <Card className="p-8 text-center"><p className="text-neutral-500 text-sm">El desglose detallado por partida no está disponible en la vista cliente</p></Card>}
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Agregar partida presupuestal">
+        <div className="space-y-4">
+          <Input label="Nombre de la partida" value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Ej: Acabados interiores" />
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="Presupuesto asignado" type="number" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} placeholder="0" />
+            <Input label="Ejercido a la fecha" type="number" value={form.spent} onChange={e => setForm({...form, spent: e.target.value})} placeholder="0" />
+          </div>
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowAdd(false)}>Cancelar</Btn><Btn onClick={addPartida}>Agregar partida</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   INVOICES VIEW
+   ═══════════════════════════════════════════════════════════ */
+const InvoicesView = ({ project, onUpdate, toast, clientView }) => {
+  const p = project || null;
+  const [filter, setFilter] = useState("Todas");
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ vendor: "", concept: "", amount: "", status: "Pendiente", xml: false });
+
+  if (!p) return <div className="p-8 text-neutral-500">Selecciona un proyecto</div>;
+
+  const filtered = filter === "Todas" ? p.invoices : p.invoices.filter(i => i.status === filter);
+  const totalPaid = p.invoices.filter(i => i.status === "Pagada").reduce((a, i) => a + i.amount, 0);
+  const totalPending = p.invoices.filter(i => i.status !== "Pagada").reduce((a, i) => a + i.amount, 0);
+
+  const addInvoice = () => {
+    if (!form.vendor.trim() || !form.amount) return;
+    const today = new Date();
+    const due = new Date(today); due.setDate(due.getDate() + 30);
+    const fmtDate = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth()+1).padStart(2, '0')}/${d.getFullYear()}`;
+    const newInv = {
+      id: `F-${String(p.invoices.length + 1).padStart(3, '0')}`,
+      vendor: form.vendor.trim(), concept: form.concept.trim(),
+      amount: Number(form.amount), date: fmtDate(today), due: fmtDate(due),
+      status: form.status, xml: form.xml,
+    };
+    onUpdate({ ...p, invoices: [...p.invoices, newInv] });
+    setForm({ vendor: "", concept: "", amount: "", status: "Pendiente", xml: false });
+    setShowAdd(false); toast("Factura registrada");
+  };
+
+  const toggleStatus = (invId) => {
+    const invoices = p.invoices.map(i => {
+      if (i.id !== invId) return i;
+      const next = { "Pendiente": "Pagada", "Pagada": "Pendiente", "Vencida": "Pagada" };
+      return { ...i, status: next[i.status] || "Pendiente" };
+    });
+    onUpdate({ ...p, invoices });
+    toast("Estatus actualizado");
+  };
+
+  return (
+    <div className="animate-in space-y-5">
+      {!project && <div><h1 className="text-2xl font-semibold tracking-tight">Facturas</h1><p className="text-sm text-neutral-500 mt-0.5">Seguimiento de pagos y documentos fiscales</p></div>}
+      {!clientView && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Stat label="Total facturado" value={fmt(totalPaid + totalPending)} icon={Icons.receipt} />
+          <Stat label="Pagado" value={fmt(totalPaid)} icon={Icons.check} accent="text-emerald-400" />
+          <Stat label="Pendiente" value={fmt(totalPending)} icon={Icons.clock} accent="text-yellow-400" />
+        </div>
+      )}
+      <div className="flex items-center justify-between">
+        <div className="flex gap-1">
+          {["Todas", "Pagada", "Pendiente", "Vencida"].map(f => <Tab key={f} active={filter === f} onClick={() => setFilter(f)}>{f}</Tab>)}
+        </div>
+        {onUpdate && <Btn onClick={() => setShowAdd(true)}>{Icons.plus} Registrar factura</Btn>}
+      </div>
+      <Card className="overflow-hidden">
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-surface-border text-xs text-neutral-500 uppercase tracking-wide">
+            <th className="px-5 py-3 text-left font-medium">Folio</th>
+            <th className="px-5 py-3 text-left font-medium">Proveedor</th>
+            <th className="px-5 py-3 text-left font-medium hidden md:table-cell">Concepto</th>
+            {!clientView && <th className="px-5 py-3 text-right font-medium">Monto</th>}
+            <th className="px-5 py-3 text-center font-medium">Estatus</th>
+            <th className="px-5 py-3 text-center font-medium">XML</th>
+          </tr></thead>
+          <tbody className="divide-y divide-surface-border">
+            {filtered.map(inv => (
+              <tr key={inv.id} className="hover:bg-white/[0.02]">
+                <td className="px-5 py-3 font-medium text-white">{inv.id}</td>
+                <td className="px-5 py-3 text-neutral-300">{inv.vendor}</td>
+                <td className="px-5 py-3 text-neutral-500 hidden md:table-cell">{inv.concept}</td>
+                {!clientView && <td className="px-5 py-3 text-right font-medium text-white">{fmt(inv.amount)}</td>}
+                <td className="px-5 py-3 text-center">
+                  <button onClick={() => onUpdate && toggleStatus(inv.id)} className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${INV_STATUS[inv.status]} ${onUpdate ? "cursor-pointer hover:ring-1 hover:ring-white/20" : ""}`}>{inv.status}</button>
+                </td>
+                <td className="px-5 py-3 text-center">{inv.xml ? <span className="text-emerald-400">{Icons.check}</span> : <span className="text-neutral-700">—</span>}</td>
+              </tr>
+            ))}
+            {!filtered.length && <tr><td colSpan={6} className="px-5 py-8 text-center text-neutral-600">Sin facturas</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Registrar factura" wide>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="Proveedor" value={form.vendor} onChange={e => setForm({...form, vendor: e.target.value})} placeholder="Ej: Aceros del Bajío" />
+            <Input label="Monto" type="number" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} placeholder="0" />
+          </div>
+          <Input label="Concepto" value={form.concept} onChange={e => setForm({...form, concept: e.target.value})} placeholder="Ej: Varilla y perfiles" />
+          <div className="grid grid-cols-2 gap-4">
+            <Select label="Estatus" value={form.status} onChange={e => setForm({...form, status: e.target.value})} options={["Pendiente", "Pagada", "Vencida"]} />
+            <div className="flex items-end pb-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={form.xml} onChange={e => setForm({...form, xml: e.target.checked})} className="w-4 h-4 rounded bg-neutral-800 border-surface-border accent-accent" />
+                <span className="text-sm text-neutral-300">Tiene XML</span>
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowAdd(false)}>Cancelar</Btn><Btn onClick={addInvoice}>Registrar</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   PHOTOS TIMELINE VIEW
+   ═══════════════════════════════════════════════════════════ */
+const PhotosView = ({ project, onUpdate, toast }) => {
+  const p = project || null;
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ label: "", stage: "Estructura", description: "", photos: "0" });
+
+  if (!p) return <div className="p-8 text-neutral-500">Selecciona un proyecto</div>;
+
+  const addEntry = () => {
+    if (!form.label.trim()) return;
+    const today = new Date();
+    const months = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+    const dateStr = `${String(today.getDate()).padStart(2, '0')} ${months[today.getMonth()]} ${today.getFullYear()}`;
+    const newEntry = { date: dateStr, label: form.label.trim(), stage: form.stage, description: form.description.trim(), photos: Number(form.photos) || 0 };
+    onUpdate({ ...p, timeline: [...p.timeline, newEntry] });
+    setForm({ label: "", stage: "Estructura", description: "", photos: "0" }); setShowAdd(false); toast("Registro agregado al timeline");
+  };
+
+  return (
+    <div className="animate-in space-y-5">
+      {!project && <div><h1 className="text-2xl font-semibold tracking-tight">Avance Fotográfico</h1><p className="text-sm text-neutral-500 mt-0.5">Timeline visual del progreso de obra</p></div>}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 text-sm text-neutral-400">{Icons.camera}<span>{p.timeline.reduce((a, t) => a + t.photos, 0)} fotos totales</span></div>
+          <span className="text-neutral-700">·</span>
+          <span className="text-sm text-neutral-400">{p.timeline.length} registros</span>
+        </div>
+        {onUpdate && <Btn onClick={() => setShowAdd(true)}>{Icons.upload} Subir fotos</Btn>}
+      </div>
+      <div className="relative">
+        <div className="absolute left-[18px] top-3 bottom-3 w-px bg-surface-border" />
+        <div className="space-y-0">
+          {p.timeline.map((t, i) => {
+            const dotColor = STAGE_COLORS_MAP[t.stage] || "bg-neutral-500";
+            const isLast = i === p.timeline.length - 1;
+            return (
+              <div key={i} className="relative flex gap-4 pb-6">
+                <div className="flex flex-col items-center z-10">
+                  <div className={`w-[10px] h-[10px] rounded-full ${dotColor} ring-4 ring-[#111] mt-1.5`} />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">{t.stage}</span>
+                    {isLast && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 font-medium">Actual</span>}
+                  </div>
+                  <h3 className="text-sm font-semibold text-white">{t.label}</h3>
+                  <p className="text-xs text-neutral-500 mt-0.5">{t.date}</p>
+                  <p className="text-xs text-neutral-400 mt-1.5">{t.description}</p>
+                  <div className="flex gap-2 mt-3 overflow-x-auto">
+                    {Array.from({ length: Math.min(t.photos, 4) }).map((_, j) => (
+                      <div key={j} className="w-24 h-16 rounded-lg bg-neutral-800 border border-surface-border flex items-center justify-center flex-shrink-0">
+                        <span className="text-neutral-600">{Icons.image}</span>
+                      </div>
+                    ))}
+                    {t.photos > 4 && (
+                      <div className="w-24 h-16 rounded-lg bg-neutral-800/50 border border-surface-border flex items-center justify-center flex-shrink-0">
+                        <span className="text-xs text-neutral-500">+{t.photos - 4} más</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Agregar registro fotográfico">
+        <div className="space-y-4">
+          <Input label="Título / Etapa" value={form.label} onChange={e => setForm({...form, label: e.target.value})} placeholder="Ej: Colado de losa nivel 2" />
+          <Select label="Etapa de obra" value={form.stage} onChange={e => setForm({...form, stage: e.target.value})} options={["Cimentación","Estructura","Instalaciones","Acabados","Fachada","Mobiliario"]} />
+          <Textarea label="Descripción" value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder="Describe el avance..." />
+          <Input label="Número de fotos" type="number" value={form.photos} onChange={e => setForm({...form, photos: e.target.value})} />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowAdd(false)}>Cancelar</Btn><Btn onClick={addEntry}>Agregar registro</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   TEMPLATES
+   ═══════════════════════════════════════════════════════════ */
+const TemplatesView = ({ templates, onAdd }) => {
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ name: "", subtitle: "", folders: "" });
+
+  const addTemplate = () => {
+    if (!form.name.trim()) return;
+    const newT = { id: uid(), name: form.name.trim().toUpperCase(), subtitle: form.subtitle.trim().toUpperCase(), folders: form.folders.split(",").map(f => f.trim()).filter(Boolean) };
+    onAdd(newT);
+    setForm({ name: "", subtitle: "", folders: "" }); setShowAdd(false);
+  };
+
+  return (
+    <div className="p-6 lg:p-8 animate-in space-y-5">
+      <div className="flex items-center justify-between">
+        <div><h1 className="text-2xl font-semibold tracking-tight">Plantillas</h1><p className="text-sm text-neutral-500 mt-0.5">{templates.length} plantillas disponibles</p></div>
+        <Btn onClick={() => setShowAdd(true)}>{Icons.plus} Nueva Plantilla</Btn>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {templates.map(t => (
+          <Card key={t.id || t.name} className="p-5 border-dashed space-y-3">
+            {Icons.template}<h3 className="text-base font-semibold text-white">{t.name}</h3><p className="text-xs text-neutral-500">{t.subtitle} · {t.folders.length} carpetas</p>
+            <div className="rounded-lg border border-surface-border p-3 space-y-1.5 bg-surface-light">
+              {t.folders.slice(0, 4).map(f => (
+                <div key={f} className="flex items-center gap-2 text-xs text-neutral-400">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#6366f1" stroke="none"><path d="M2 6a2 2 0 012-2h5l2 2h9a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>{f}
+                </div>
+              ))}
+              {t.folders.length > 4 && <p className="text-[10px] text-neutral-600 pl-5">+{t.folders.length - 4} más</p>}
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Nueva plantilla">
+        <div className="space-y-4">
+          <Input label="Nombre" value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Ej: Industrial" />
+          <Input label="Subtítulo" value={form.subtitle} onChange={e => setForm({...form, subtitle: e.target.value})} placeholder="Ej: Naves" />
+          <Input label="Carpetas (separadas por coma)" value={form.folders} onChange={e => setForm({...form, folders: e.target.value})} placeholder="DWG, RENDERS, PRESUPUESTO" />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowAdd(false)}>Cancelar</Btn><Btn onClick={addTemplate}>Crear plantilla</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   SETTINGS
+   ═══════════════════════════════════════════════════════════ */
+const SettingsView = ({ members, roles, onAddMember, onAddRole }) => {
+  const [showInvite, setShowInvite] = useState(false);
+  const [showRole, setShowRole] = useState(false);
+  const [invForm, setInvForm] = useState({ name: "", email: "", role: "Colaborador" });
+  const [roleForm, setRoleForm] = useState({ name: "", perms: "" });
+
+  const invite = () => {
+    if (!invForm.name.trim() || !invForm.email.trim()) return;
+    onAddMember({ id: uid(), name: invForm.name.trim(), email: invForm.email.trim(), role: invForm.role });
+    setInvForm({ name: "", email: "", role: "Colaborador" }); setShowInvite(false);
+  };
+
+  const createRole = () => {
+    if (!roleForm.name.trim()) return;
+    onAddRole({ id: uid(), name: roleForm.name.trim(), perms: roleForm.perms.split(",").map(p => p.trim()).filter(Boolean) });
+    setRoleForm({ name: "", perms: "" }); setShowRole(false);
+  };
+
+  return (
+    <div className="p-6 lg:p-8 animate-in space-y-5">
+      <div><h1 className="text-2xl font-semibold tracking-tight">Configuración</h1><p className="text-sm text-neutral-500 mt-0.5">{ORG.name}</p></div>
+      <Card className="p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div><h2 className="text-sm font-semibold text-white">Colaboradores</h2><p className="text-xs text-neutral-500">Gestiona los miembros de tu organización</p></div>
+          <Btn onClick={() => setShowInvite(true)}>{Icons.plus} Invitar</Btn>
+        </div>
+        <div className="space-y-2">
+          {members.map(m => (
+            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-surface-light border border-surface-border">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-neutral-800 flex items-center justify-center text-[10px] font-medium text-neutral-400">{m.name.split(" ").map(w => w[0]).join("").slice(0,2)}</div>
+                <div><p className="text-sm font-medium text-white">{m.name}</p><p className="text-[11px] text-neutral-500">{m.email}</p></div>
+              </div>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-surface-border text-neutral-500">{m.role}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div><h2 className="text-sm font-semibold text-white">Roles personalizados</h2><p className="text-xs text-neutral-500">Permisos granulares para tu equipo y clientes</p></div>
+          <Btn variant="secondary" onClick={() => setShowRole(true)}>{Icons.plus} Crear rol</Btn>
+        </div>
+        {roles.length === 0 ? (
+          <div className="flex flex-col items-center py-10 text-neutral-600">{Icons.shield}<p className="text-sm text-neutral-400 mt-3 font-medium">Sin roles personalizados</p><p className="text-xs text-neutral-600 mt-1">Crea roles para clientes, contratistas y equipo interno</p></div>
+        ) : (
+          <div className="space-y-2">
+            {roles.map(r => (
+              <div key={r.id} className="flex items-center justify-between p-3 rounded-lg bg-surface-light border border-surface-border">
+                <div><p className="text-sm font-medium text-white">{r.name}</p><p className="text-[11px] text-neutral-500">{r.perms.length ? r.perms.join(", ") : "Sin permisos definidos"}</p></div>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-accent/10 text-indigo-400">Personalizado</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+      <Modal open={showInvite} onClose={() => setShowInvite(false)} title="Invitar colaborador">
+        <div className="space-y-4">
+          <Input label="Nombre" value={invForm.name} onChange={e => setInvForm({...invForm, name: e.target.value})} placeholder="Ej: María López" />
+          <Input label="Email" value={invForm.email} onChange={e => setInvForm({...invForm, email: e.target.value})} placeholder="correo@ejemplo.com" />
+          <Select label="Rol" value={invForm.role} onChange={e => setInvForm({...invForm, role: e.target.value})} options={["Colaborador", "Cliente", "Contratista", "Admin"]} />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowInvite(false)}>Cancelar</Btn><Btn onClick={invite}>Enviar invitación</Btn></div>
+        </div>
+      </Modal>
+      <Modal open={showRole} onClose={() => setShowRole(false)} title="Crear rol personalizado">
+        <div className="space-y-4">
+          <Input label="Nombre del rol" value={roleForm.name} onChange={e => setRoleForm({...roleForm, name: e.target.value})} placeholder="Ej: Supervisor de obra" />
+          <Input label="Permisos (separados por coma)" value={roleForm.perms} onChange={e => setRoleForm({...roleForm, perms: e.target.value})} placeholder="Ver presupuesto, Subir fotos, Ver facturas" />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowRole(false)}>Cancelar</Btn><Btn onClick={createRole}>Crear rol</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   APP
+   ═══════════════════════════════════════════════════════════ */
+const App = () => {
+  const [view, setView] = useState("dashboard");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [projects, setProjects] = useState(INITIAL_PROJECTS);
+  const [templates, setTemplates] = useState(INITIAL_TEMPLATES);
+  const [members, setMembers] = useState(INITIAL_MEMBERS);
+  const [roles, setRoles] = useState(INITIAL_ROLES);
+  const [activeProjectId, setActiveProjectId] = useState("1");
+  const [toastMsg, setToastMsg] = useState("");
+  const [toastVisible, setToastVisible] = useState(false);
+  const [showNewProject, setShowNewProject] = useState(false);
+  const [projForm, setProjForm] = useState({ name: "", category: "", client: "", budget: "", dateLimit: "" });
+
+  const showToast = (msg) => {
+    setToastMsg(msg); setToastVisible(true);
+    setTimeout(() => setToastVisible(false), 2500);
+  };
+
+  useEffect(() => {
+    const h = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setSearchOpen(p => !p); }
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  const nav = useCallback((v, projectId) => {
+    if (v === "search") { setSearchOpen(true); return; }
+    if (v === "project-detail" && projectId) setActiveProjectId(projectId);
+    setView(v); setMobileMenu(false); window.scrollTo(0, 0);
+  }, []);
+
+  const updateProject = (updated) => {
+    setProjects(prev => prev.map(p => p.id === updated.id ? updated : p));
+  };
+
+  const addProject = () => {
+    if (!projForm.name.trim()) return;
+    const newP = {
+      id: uid(), name: projForm.name.trim().toUpperCase(), category: projForm.category.trim().toUpperCase() || "GENERAL",
+      client: projForm.client.trim() || "Sin asignar", code: `HZ-${uid()}`,
+      status: "En Proceso", dateLimit: projForm.dateLimit || "—", dateEstimated: "—",
+      daysElapsed: 0, daysRemaining: 0, progress: 0,
+      budget: { total: Number(projForm.budget) || 0, spent: 0, partidas: [] },
+      invoices: [], timeline: [], folders: [{ name: "LEVANTAMIENTO FOTOGRAFICO" }, { name: "DWG" }],
+      links: [], tasks: [],
+    };
+    setProjects(prev => [...prev, newP]);
+    setProjForm({ name: "", category: "", client: "", budget: "", dateLimit: "" });
+    setShowNewProject(false); showToast("Proyecto creado");
+    setActiveProjectId(newP.id); setView("project-detail");
+  };
+
+  const activeProject = projects.find(p => p.id === activeProjectId) || projects[0];
+
+  const renderView = () => {
+    switch (view) {
+      case "dashboard": return <DashboardView onNav={nav} projects={projects} />;
+      case "projects": return <ProjectsView onNav={nav} projects={projects} onAddProject={() => setShowNewProject(true)} />;
+      case "project-detail": return <ProjectDetailView onNav={nav} project={activeProject} onUpdate={updateProject} toast={showToast} />;
+      case "budget": return <BudgetView project={activeProject} onUpdate={updateProject} toast={showToast} />;
+      case "invoices": return <InvoicesView project={activeProject} onUpdate={updateProject} toast={showToast} />;
+      case "photos": return <PhotosView project={activeProject} onUpdate={updateProject} toast={showToast} />;
+      case "templates": return <TemplatesView templates={templates} onAdd={t => { setTemplates(prev => [...prev, t]); showToast("Plantilla creada"); }} />;
+      case "settings": return <SettingsView members={members} roles={roles} onAddMember={m => { setMembers(prev => [...prev, m]); showToast("Invitación enviada"); }} onAddRole={r => { setRoles(prev => [...prev, r]); showToast("Rol creado"); }} />;
+      default: return <DashboardView onNav={nav} projects={projects} />;
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-[#111]">
+      <Sidebar view={view} onNav={nav} mobileOpen={mobileMenu} closeMobile={() => setMobileMenu(false)} />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <header className="flex md:hidden items-center justify-between px-4 py-3 border-b border-surface-border">
+          <button onClick={() => setMobileMenu(true)}>{Icons.menu}</button>
+          <span className="text-sm font-semibold">Herza Studio</span>
+          <button onClick={() => setSearchOpen(true)}>{Icons.search}</button>
+        </header>
+        <main className="flex-1 overflow-auto">{renderView()}</main>
+      </div>
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} onNav={nav} projects={projects} />
+      <Toast message={toastMsg} visible={toastVisible} />
+      <Modal open={showNewProject} onClose={() => setShowNewProject(false)} title="Nuevo proyecto" wide>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="Nombre del proyecto" value={projForm.name} onChange={e => setProjForm({...projForm, name: e.target.value})} placeholder="Ej: Torre Poniente" />
+            <Input label="Categoría" value={projForm.category} onChange={e => setProjForm({...projForm, category: e.target.value})} placeholder="Ej: Residencial" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="Cliente" value={projForm.client} onChange={e => setProjForm({...projForm, client: e.target.value})} placeholder="Ej: Juan Pérez" />
+            <Input label="Presupuesto total" type="number" value={projForm.budget} onChange={e => setProjForm({...projForm, budget: e.target.value})} placeholder="0" />
+          </div>
+          <Input label="Fecha límite" type="date" value={projForm.dateLimit} onChange={e => setProjForm({...projForm, dateLimit: e.target.value})} />
+          <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setShowNewProject(false)}>Cancelar</Btn><Btn onClick={addProject}>Crear proyecto</Btn></div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
